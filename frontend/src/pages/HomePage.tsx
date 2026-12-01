@@ -21,6 +21,7 @@ import { useDebouncedValue } from "@mantine/hooks";
 import { notifications } from "@mantine/notifications";
 import {
   IconChevronDown,
+  IconCalendarPlus,
   IconChevronRight,
   IconFileText,
   IconPencil,
@@ -41,11 +42,14 @@ import {
   type Situacao,
   type Trabalho,
   type TrabalhoInput,
+  type TrabalhoItem,
 } from "../api/trabalhos";
 import { AlertasPanel } from "../components/AlertasPanel";
 import { SituacaoBadge } from "../components/SituacaoBadge";
 import { SortableTh } from "../components/SortableTh";
 import { TrabalhoForm } from "../components/TrabalhoForm";
+import { AgendaModal } from "../components/AgendaModal";
+import { formatarMarcacao, marcacoesNovas, urlAgenda } from "../utils/agenda";
 import { extractError } from "../utils/errors";
 import { eur } from "../utils/format";
 
@@ -136,6 +140,7 @@ function LinhaTrabalho({
                     <Table.Th ta="right">Valor</Table.Th>
                     <Table.Th ta="right">Valor externo</Table.Th>
                     <Table.Th>Situação</Table.Th>
+                    <Table.Th>Marcação</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -149,6 +154,26 @@ function LinhaTrabalho({
                       <Table.Td ta="right">{eur(i.valor_externo)}</Table.Td>
                       <Table.Td>
                         <SituacaoBadge situacao={i.situacao} />
+                      </Table.Td>
+                      <Table.Td>
+                        {i.data_marcacao ? (
+                          <Group gap="xs" wrap="nowrap">
+                            <Text size="sm">{formatarMarcacao(i.data_marcacao)}</Text>
+                            <Button
+                              component="a"
+                              href={urlAgenda(t, i)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              size="compact-xs"
+                              variant="light"
+                              leftSection={<IconCalendarPlus size={14} />}
+                            >
+                              Adicionar à agenda
+                            </Button>
+                          </Group>
+                        ) : (
+                          "—"
+                        )}
                       </Table.Td>
                     </Table.Tr>
                   ))}
@@ -166,6 +191,7 @@ export function HomePage() {
   const qc = useQueryClient();
   const [opened, setOpened] = useState(false);
   const [editing, setEditing] = useState<Trabalho | null>(null);
+  const [agenda, setAgenda] = useState<{ trabalho: Trabalho; itens: TrabalhoItem[] } | null>(null);
 
   const [busca, setBusca] = useState("");
   const [buscaDebounced] = useDebouncedValue(busca, 300);
@@ -220,10 +246,13 @@ export function HomePage() {
   const saveMutation = useMutation({
     mutationFn: (input: TrabalhoInput) =>
       editing ? updateTrabalho(editing.id, input) : createTrabalho(input),
-    onSuccess: () => {
+    onSuccess: (guardado) => {
       invalidate();
       setOpened(false);
       notifications.show({ message: "Trabalho guardado.", color: "green" });
+      // Pergunta pela agenda só se houver marcações novas ou alteradas.
+      const novas = marcacoesNovas(editing?.itens, guardado.itens);
+      if (novas.length > 0) setAgenda({ trabalho: guardado, itens: novas });
     },
     onError: (e) => notifications.show({ message: extractError(e), color: "red" }),
   });
@@ -402,6 +431,12 @@ export function HomePage() {
         onSubmit={(input) => saveMutation.mutate(input)}
         submitting={saveMutation.isPending}
         initial={editing}
+      />
+
+      <AgendaModal
+        trabalho={agenda?.trabalho ?? null}
+        itens={agenda?.itens ?? []}
+        onClose={() => setAgenda(null)}
       />
     </Stack>
   );

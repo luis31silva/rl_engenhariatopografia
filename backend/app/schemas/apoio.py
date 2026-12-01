@@ -41,6 +41,7 @@ class EspecialidadeDesempenhoRead(BaseModel):
     prazo_top: int
     prazo_ok: int
     num_concluidos: int = 0
+    total_trabalhos: int = 0
     prazo_medio: float | None = None
     classificacao: str | None = None
 
@@ -94,3 +95,6 @@ class ExternoRead(ExternoBase):
     # Do ano pedido (itens entregues nesse ano).
     num_trabalhos_ano: int = 0
     valor_ano: Decimal = Decimal("0")
+    # Faturado ao cliente nos itens do externo (soma de TrabalhoItem.valor).
+    faturado: Decimal = Decimal("0")
+    faturado_ano: Decimal = Decimal("0")

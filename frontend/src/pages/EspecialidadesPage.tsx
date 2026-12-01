@@ -126,7 +126,19 @@ export function EspecialidadesPage() {
     queryFn: listEspecialidades,
   });
 
-  const dataOrdenada = ordenarLista(data, sortBy, sortDir);
+  // Totais de trabalhos feitos por especialidade (mesma query da tabela de prazo médio).
+  const { data: desempenho = [] } = useQuery({
+    queryKey: ["especialidades-desempenho"],
+    queryFn: listEspecialidadesDesempenho,
+  });
+  const totalPorEspecialidade = new Map(
+    desempenho.map((d) => [d.especialidade_id, d.total_trabalhos]),
+  );
+
+  const dataOrdenada = ordenarLista(data, sortBy, sortDir, (item, c) => {
+    if (c === "total_trabalhos") return totalPorEspecialidade.get(item.id) ?? 0;
+    return (item as unknown as Record<string, unknown>)[c];
+  });
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ["especialidades"] });
 
@@ -190,6 +202,7 @@ export function EspecialidadesPage() {
             <Table.Tr>
               <SortableTh label="Código" campo="codigo" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <SortableTh label="Descrição" campo="descricao" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <SortableTh label="Nº de trabalhos" campo="total_trabalhos" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <SortableTh label="Prazo TOP (dias)" campo="prazo_top" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <SortableTh label="Prazo OK (dias)" campo="prazo_ok" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <Table.Th />
@@ -200,6 +213,7 @@ export function EspecialidadesPage() {
               <Table.Tr key={item.id}>
                 <Table.Td>{item.codigo}</Table.Td>
                 <Table.Td>{item.descricao}</Table.Td>
+                <Table.Td>{totalPorEspecialidade.get(item.id) ?? 0}</Table.Td>
                 <Table.Td>{item.prazo_top}</Table.Td>
                 <Table.Td>{item.prazo_ok}</Table.Td>
                 <Table.Td>
@@ -220,7 +234,7 @@ export function EspecialidadesPage() {
             ))}
             {!isLoading && data.length === 0 && (
               <Table.Tr>
-                <Table.Td colSpan={5} style={{ textAlign: "center" }}>
+                <Table.Td colSpan={6} style={{ textAlign: "center" }}>
                   Sem especialidades.
                 </Table.Td>
               </Table.Tr>

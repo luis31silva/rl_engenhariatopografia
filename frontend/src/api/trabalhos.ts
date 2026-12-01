@@ -13,6 +13,7 @@ export interface TrabalhoItem {
   valor_externo?: string | number | null;
   data_adjudicacao?: string | null;
   data_entrega?: string | null;
+  data_marcacao?: string | null;
   situacao?: Situacao | null;
   observacoes?: string | null;
   // Campos de leitura (calculados no servidor).
@@ -44,6 +45,7 @@ export interface TrabalhoItemInput {
   valor_externo?: string | number | null;
   data_adjudicacao?: string | null;
   data_entrega?: string | null;
+  data_marcacao?: string | null;
   situacao?: Situacao | null;
   observacoes?: string | null;
 }

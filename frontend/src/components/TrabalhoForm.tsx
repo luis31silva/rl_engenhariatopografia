@@ -43,6 +43,7 @@ interface ItemState {
   valor_externo: number | string;
   data_adjudicacao: Date | null;
   data_entrega: Date | null;
+  data_marcacao: string; // 'YYYY-MM-DDTHH:mm' (input datetime-local); vazio = sem marcação
   situacao: Situacao | null;
   observacoes: string;
 }
@@ -64,6 +65,7 @@ const itemVazio: ItemState = {
   valor_externo: "",
   data_adjudicacao: null,
   data_entrega: null,
+  data_marcacao: "",
   situacao: null,
   observacoes: "",
 };
@@ -114,6 +116,7 @@ export function TrabalhoForm({ opened, onClose, onSubmit, submitting, initial }:
                 valor_externo: i.valor_externo != null ? Number(i.valor_externo) : "",
                 data_adjudicacao: toDate(i.data_adjudicacao),
                 data_entrega: toDate(i.data_entrega),
+                data_marcacao: i.data_marcacao ? i.data_marcacao.slice(0, 16) : "",
                 situacao: i.situacao ?? null,
                 observacoes: i.observacoes ?? "",
               }))
@@ -156,6 +159,7 @@ export function TrabalhoForm({ opened, onClose, onSubmit, submitting, initial }:
       valor_externo: it.valor_externo === "" ? null : Number(it.valor_externo),
       data_adjudicacao: toISO(it.data_adjudicacao),
       data_entrega: toISO(it.data_entrega),
+      data_marcacao: it.data_marcacao || null,
       situacao: it.situacao,
       observacoes: it.observacoes || null,
     }));
@@ -280,6 +284,7 @@ export function TrabalhoForm({ opened, onClose, onSubmit, submitting, initial }:
                 <Grid.Col span={{ base: 6, sm: 4 }}>
                   <NumberInput
                     label="Valor externo (€)"
+                    description="Deixa vazio se não for despesa (só para registar o faturado)."
                     min={0}
                     decimalScale={2}
                     value={item.valor_externo}
@@ -302,6 +307,14 @@ export function TrabalhoForm({ opened, onClose, onSubmit, submitting, initial }:
                     clearable
                     value={item.data_entrega}
                     onChange={(v) => setItem(idx, { data_entrega: v })}
+                  />
+                </Grid.Col>
+                <Grid.Col span={{ base: 12, sm: 4 }}>
+                  <TextInput
+                    type="datetime-local"
+                    label="Marcação (data e hora)"
+                    value={item.data_marcacao}
+                    onChange={(e) => setItem(idx, { data_marcacao: e.currentTarget.value })}
                   />
                 </Grid.Col>
                 <Grid.Col span={{ base: 12, sm: 4 }}>

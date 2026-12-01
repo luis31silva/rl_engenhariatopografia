@@ -37,7 +37,8 @@ def listar(ano: int | None = None, db: Session = Depends(get_db)):
         select(
             Externo,
             func.coalesce(func.sum(TrabalhoItem.valor_externo), 0),
-            func.count(TrabalhoItem.id),
+            func.count(func.distinct(TrabalhoItem.trabalho_id)),
+            func.coalesce(func.sum(TrabalhoItem.valor), 0),
         )
         .outerjoin(TrabalhoItem, TrabalhoItem.externo_id == Externo.id)
         .group_by(Externo.id)
@@ -49,21 +50,29 @@ def listar(ano: int | None = None, db: Session = Depends(get_db)):
         select(
             TrabalhoItem.externo_id,
             func.coalesce(func.sum(TrabalhoItem.valor_externo), 0),
-            func.count(TrabalhoItem.id),
+            func.count(func.distinct(TrabalhoItem.trabalho_id)),
+            func.coalesce(func.sum(TrabalhoItem.valor), 0),
         )
         .where(TrabalhoItem.externo_id.is_not(None), ano_item == ano_valor)
         .group_by(TrabalhoItem.externo_id)
     ).all()
-    ano_por_externo = {eid: (Decimal(str(v or 0)), int(n or 0)) for eid, v, n in ano_rows}
+    ano_por_externo = {
+        eid: (Decimal(str(v or 0)), int(n or 0), Decimal(str(f or 0)))
+        for eid, v, n, f in ano_rows
+    }
 
     resultado = []
-    for externo, total, num in rows:
+    for externo, total, num, fat in rows:
         item = ExternoRead.model_validate(externo)
         item.total_ganho = Decimal(str(total or 0))
         item.num_trabalhos = int(num or 0)
-        valor_ano, num_ano = ano_por_externo.get(externo.id, (Decimal("0"), 0))
+        item.faturado = Decimal(str(fat or 0))
+        valor_ano, num_ano, fat_ano = ano_por_externo.get(
+            externo.id, (Decimal("0"), 0, Decimal("0"))
+        )
         item.valor_ano = valor_ano
         item.num_trabalhos_ano = num_ano
+        item.faturado_ano = fat_ano
         resultado.append(item)
     return resultado
 

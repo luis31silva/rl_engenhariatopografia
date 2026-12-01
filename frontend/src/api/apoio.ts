@@ -16,6 +16,7 @@ export interface EspecialidadeDesempenho {
   prazo_top: number;
   prazo_ok: number;
   num_concluidos: number;
+  total_trabalhos: number;
   prazo_medio: number | null;
   classificacao: "Excelente" | "Bom" | "Mau" | null;
 }
@@ -39,6 +40,8 @@ export interface Externo {
   num_trabalhos?: number;
   num_trabalhos_ano?: number;
   valor_ano?: string | number;
+  faturado?: string | number;
+  faturado_ano?: string | number;
 }
 // No input só o nome é editável; as estatísticas são calculadas no servidor.
 export type ExternoInput = { nome: string };

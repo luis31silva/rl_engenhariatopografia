@@ -1,5 +1,5 @@
 """Schemas Pydantic para o Trabalho e os seus itens (especialidades)."""
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -16,6 +16,7 @@ class TrabalhoItemBase(BaseModel):
     valor_externo: Decimal | None = Field(default=None, ge=0)
     data_adjudicacao: date | None = None
     data_entrega: date | None = None
+    data_marcacao: datetime | None = None
     situacao: Situacao | None = None
     observacoes: str | None = None
 
@@ -57,6 +58,7 @@ class TrabalhoItemRead(TrabalhoItemBase):
             valor_externo=item.valor_externo,
             data_adjudicacao=item.data_adjudicacao,
             data_entrega=item.data_entrega,
+            data_marcacao=item.data_marcacao,
             situacao=item.situacao,
             observacoes=item.observacoes,
             especialidade_codigo=item.especialidade.codigo if item.especialidade else None,

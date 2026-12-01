@@ -59,6 +59,8 @@ export function ExternosPage() {
     if (c === "num_trabalhos") return item.num_trabalhos ?? 0;
     if (c === "num_trabalhos_ano") return item.num_trabalhos_ano ?? 0;
     if (c === "valor_ano") return Number(item.valor_ano ?? 0);
+    if (c === "faturado") return Number(item.faturado ?? 0);
+    if (c === "faturado_ano") return Number(item.faturado_ano ?? 0);
     return (item as unknown as Record<string, unknown>)[c];
   });
 
@@ -122,15 +124,17 @@ export function ExternosPage() {
         </Group>
       </Group>
 
-      <Table.ScrollContainer minWidth={620}>
+      <Table.ScrollContainer minWidth={860}>
         <Table striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>
               <SortableTh label="Nome" campo="nome" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <SortableTh label="Nº trabalhos" campo="num_trabalhos" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} ta="right" />
-              <SortableTh label="Total ganho" campo="total_ganho" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} ta="right" />
+              <SortableTh label="Total pago" campo="total_ganho" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} ta="right" />
+              <SortableTh label="Faturado" campo="faturado" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} ta="right" />
               <SortableTh label={`Nº trab. ${ano}`} campo="num_trabalhos_ano" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} ta="right" />
-              <SortableTh label={`Valor ${ano}`} campo="valor_ano" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} ta="right" />
+              <SortableTh label={`Pago ${ano}`} campo="valor_ano" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} ta="right" />
+              <SortableTh label={`Faturado ${ano}`} campo="faturado_ano" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} ta="right" />
               <Table.Th />
             </Table.Tr>
           </Table.Thead>
@@ -140,8 +144,10 @@ export function ExternosPage() {
                 <Table.Td>{item.nome}</Table.Td>
                 <Table.Td ta="right">{item.num_trabalhos ?? 0}</Table.Td>
                 <Table.Td ta="right">{eur(item.total_ganho)}</Table.Td>
+                <Table.Td ta="right">{eur(item.faturado)}</Table.Td>
                 <Table.Td ta="right">{item.num_trabalhos_ano ?? 0}</Table.Td>
                 <Table.Td ta="right">{eur(item.valor_ano)}</Table.Td>
+                <Table.Td ta="right">{eur(item.faturado_ano)}</Table.Td>
                 <Table.Td>
                   <Group gap="xs" justify="flex-end">
                     <ActionIcon variant="subtle" onClick={() => openEdit(item)}>
@@ -160,7 +166,7 @@ export function ExternosPage() {
             ))}
             {!isLoading && data.length === 0 && (
               <Table.Tr>
-                <Table.Td colSpan={6} style={{ textAlign: "center" }}>
+                <Table.Td colSpan={8} style={{ textAlign: "center" }}>
                   Sem externos.
                 </Table.Td>
               </Table.Tr>

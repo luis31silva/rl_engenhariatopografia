@@ -1,6 +1,6 @@
 """CRUD de Especialidades."""
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -53,6 +53,18 @@ def desempenho(db: Session = Depends(get_db)):
             continue
         dias_por_esp.setdefault(item.especialidade_id, []).append(dias)
 
+    # Total de trabalhos feitos (com data de entrega) por especialidade, em qualquer ano.
+    totais = dict(
+        db.execute(
+            select(TrabalhoItem.especialidade_id, func.count(TrabalhoItem.id))
+            .where(
+                TrabalhoItem.especialidade_id.is_not(None),
+                TrabalhoItem.data_entrega.is_not(None),
+            )
+            .group_by(TrabalhoItem.especialidade_id)
+        ).all()
+    )
+
     resultado: list[EspecialidadeDesempenhoRead] = []
     for esp in db.scalars(select(Especialidade).order_by(Especialidade.codigo)).all():
         dias_lista = dias_por_esp.get(esp.id, [])
@@ -66,6 +78,7 @@ def desempenho(db: Session = Depends(get_db)):
                 prazo_top=esp.prazo_top,
                 prazo_ok=esp.prazo_ok,
                 num_concluidos=num,
+                total_trabalhos=int(totais.get(esp.id, 0)),
                 prazo_medio=media,
                 classificacao=classificar_media(media, esp.prazo_top, esp.prazo_ok),
             )

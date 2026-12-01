@@ -107,12 +107,13 @@ def test_externos_estatisticas_do_ano(client):
             ],
         },
     )
-    # Ano com entregas: valor_ano = 350, num_trabalhos_ano = 2.
+    # Ano com entregas: valor_ano = 350; 2 itens do mesmo trabalho contam 1 trabalho.
     externos_2094 = client.get("/externos", params={"ano": 2094}).json()
     e94 = next((x for x in externos_2094 if x["id"] == ext_id), None)
     assert e94 is not None
     assert float(e94["valor_ano"]) == 350.0
-    assert e94["num_trabalhos_ano"] == 2
+    assert e94["num_trabalhos_ano"] == 1
+    assert e94["num_trabalhos"] == 1
     assert float(e94["total_ganho"]) == 350.0
 
     # Ano sem entregas: valor_ano = 0.
@@ -169,3 +170,45 @@ def test_desempenho_classificacao(client):
     assert d_exc["num_concluidos"] == 2
     assert d_mau is not None and d_mau["classificacao"] == "Mau"
     assert d_mau["prazo_medio"] == 20.0
+
+
+def test_desempenho_total_trabalhos(client):
+    esp_id = _criar_especialidade(client, "TOT96", 5, 10)
+    client.post(
+        "/trabalhos",
+        json={
+            "cliente": "Total Trabalhos",
+            "itens": [
+                {"especialidade_id": esp_id, "data_entrega": "2096-01-10"},
+                {"especialidade_id": esp_id, "data_entrega": "2097-02-10"},
+                {"especialidade_id": esp_id, "data_adjudicacao": "2096-03-01"},
+            ],
+        },
+    )
+    desempenho = client.get("/especialidades/desempenho").json()
+    d = next((x for x in desempenho if x["especialidade_id"] == esp_id), None)
+    assert d is not None
+    assert d["total_trabalhos"] == 2
+
+
+def test_data_marcacao_guardar_ler_e_limpar(client):
+    esp_id = _criar_especialidade(client, "MARC98", 5, 10)
+    resp = client.post(
+        "/trabalhos",
+        json={
+            "cliente": "Marcacao",
+            "itens": [{"especialidade_id": esp_id, "data_marcacao": "2098-05-11T10:00:00"}],
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    tid = resp.json()["id"]
+
+    lido = client.get(f"/trabalhos/{tid}").json()
+    assert lido["itens"][0]["data_marcacao"] == "2098-05-11T10:00:00"
+
+    resp = client.put(
+        f"/trabalhos/{tid}",
+        json={"itens": [{"especialidade_id": esp_id, "data_marcacao": None}]},
+    )
+    assert resp.status_code == 200, resp.text
+    assert client.get(f"/trabalhos/{tid}").json()["itens"][0]["data_marcacao"] is None

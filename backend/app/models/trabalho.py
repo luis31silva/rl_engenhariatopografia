@@ -1,7 +1,7 @@
 """Modelos do Trabalho e dos seus itens (especialidades)."""
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import Date, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -66,6 +66,9 @@ class TrabalhoItem(Base):
 
     data_adjudicacao: Mapped[date | None] = mapped_column(Date, index=True, nullable=True)
     data_entrega: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+    # Marcação da visita (datetime local, sem fuso; opcional).
+    data_marcacao: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     # Ponto de situação / pagamento: "Em curso" | "Falta pagamento" | "Pago".
     situacao: Mapped[str | None] = mapped_column(String(30), nullable=True)
