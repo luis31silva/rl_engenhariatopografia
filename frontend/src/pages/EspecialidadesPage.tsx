@@ -26,6 +26,7 @@ import {
   type EspecialidadeDesempenho,
 } from "../api/apoio";
 import { extractError } from "../utils/errors";
+import { ConfirmarEliminar } from "../components/ConfirmarEliminar";
 import { ordenarLista, SortableTh, type SortDir } from "../components/SortableTh";
 
 const CORES_CLASSIFICACAO: Record<string, string> = {
@@ -109,6 +110,7 @@ export function EspecialidadesPage() {
   const [opened, setOpened] = useState(false);
   const [editing, setEditing] = useState<Especialidade | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm);
+  const [apagar, setApagar] = useState<Especialidade | null>(null);
 
   const [sortBy, setSortBy] = useState<string | null>("codigo");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
@@ -196,6 +198,8 @@ export function EspecialidadesPage() {
         </Button>
       </Group>
 
+      <DesempenhoEspecialidades />
+
       <Table.ScrollContainer minWidth={500}>
         <Table striped highlightOnHover>
           <Table.Thead>
@@ -203,8 +207,8 @@ export function EspecialidadesPage() {
               <SortableTh label="Código" campo="codigo" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <SortableTh label="Descrição" campo="descricao" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <SortableTh label="Nº de trabalhos" campo="total_trabalhos" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
-              <SortableTh label="Prazo TOP (dias)" campo="prazo_top" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
-              <SortableTh label="Prazo OK (dias)" campo="prazo_ok" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <SortableTh label="Prazo Excelente (dias)" campo="prazo_top" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
+              <SortableTh label="Prazo Bom (dias)" campo="prazo_ok" sortBy={sortBy} sortDir={sortDir} onSort={handleSort} />
               <Table.Th />
             </Table.Tr>
           </Table.Thead>
@@ -224,7 +228,7 @@ export function EspecialidadesPage() {
                     <ActionIcon
                       variant="subtle"
                       color="red"
-                      onClick={() => deleteMutation.mutate(item.id)}
+                      onClick={() => setApagar(item)}
                     >
                       <IconTrash size={16} />
                     </ActionIcon>
@@ -243,7 +247,16 @@ export function EspecialidadesPage() {
         </Table>
       </Table.ScrollContainer>
 
-      <DesempenhoEspecialidades />
+      <ConfirmarEliminar
+        opened={apagar !== null}
+        titulo="Eliminar especialidade?"
+        descricao={`Tem a certeza que quer eliminar a especialidade ${apagar?.codigo ?? ""}? Esta ação não pode ser desfeita.`}
+        onCancel={() => setApagar(null)}
+        onConfirm={() => {
+          if (apagar) deleteMutation.mutate(apagar.id, { onSettled: () => setApagar(null) });
+        }}
+        loading={deleteMutation.isPending}
+      />
 
       <Modal
         opened={opened}
@@ -263,13 +276,13 @@ export function EspecialidadesPage() {
             onChange={(e) => setForm({ ...form, descricao: e.currentTarget.value })}
           />
           <NumberInput
-            label="Prazo TOP (dias)"
+            label="Prazo Excelente (dias)"
             min={0}
             value={form.prazo_top}
             onChange={(v) => setForm({ ...form, prazo_top: v })}
           />
           <NumberInput
-            label="Prazo OK (dias)"
+            label="Prazo Bom (dias)"
             min={0}
             value={form.prazo_ok}
             onChange={(v) => setForm({ ...form, prazo_ok: v })}

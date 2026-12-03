@@ -23,6 +23,7 @@ import {
 } from "../api/apoio";
 import { extractError } from "../utils/errors";
 import { eur } from "../utils/format";
+import { ConfirmarEliminar } from "../components/ConfirmarEliminar";
 import { ordenarLista, SortableTh, type SortDir } from "../components/SortableTh";
 
 export function ExternosPage() {
@@ -30,6 +31,7 @@ export function ExternosPage() {
   const [opened, setOpened] = useState(false);
   const [editing, setEditing] = useState<Externo | null>(null);
   const [nome, setNome] = useState("");
+  const [apagar, setApagar] = useState<Externo | null>(null);
   const [sortBy, setSortBy] = useState<string | null>("nome");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
 
@@ -156,7 +158,7 @@ export function ExternosPage() {
                     <ActionIcon
                       variant="subtle"
                       color="red"
-                      onClick={() => deleteMutation.mutate(item.id)}
+                      onClick={() => setApagar(item)}
                     >
                       <IconTrash size={16} />
                     </ActionIcon>
@@ -174,6 +176,17 @@ export function ExternosPage() {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
+
+      <ConfirmarEliminar
+        opened={apagar !== null}
+        titulo="Eliminar externo?"
+        descricao={`Tem a certeza que quer eliminar o externo ${apagar?.nome ?? ""}? Esta ação não pode ser desfeita.`}
+        onCancel={() => setApagar(null)}
+        onConfirm={() => {
+          if (apagar) deleteMutation.mutate(apagar.id, { onSettled: () => setApagar(null) });
+        }}
+        loading={deleteMutation.isPending}
+      />
 
       <Modal
         opened={opened}

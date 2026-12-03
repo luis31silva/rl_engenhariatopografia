@@ -25,6 +25,7 @@ import {
 } from "../api/dashboard";
 import { extractError } from "../utils/errors";
 import { eur } from "../utils/format";
+import { ConfirmarEliminar } from "./ConfirmarEliminar";
 
 interface FormState {
   nome: string;
@@ -43,6 +44,8 @@ export function GestaoEquipamentos() {
     ano_aquisicao: new Date().getFullYear(),
     valor: "",
   });
+
+  const [apagar, setApagar] = useState<Equipamento | null>(null);
 
   const { data = [] } = useQuery({ queryKey: ["equipamentos"], queryFn: listEquipamentos });
 
@@ -128,7 +131,7 @@ export function GestaoEquipamentos() {
                     <ActionIcon variant="subtle" onClick={() => openEdit(eq)}>
                       <IconPencil size={16} />
                     </ActionIcon>
-                    <ActionIcon variant="subtle" color="red" onClick={() => deleteMutation.mutate(eq.id)}>
+                    <ActionIcon variant="subtle" color="red" onClick={() => setApagar(eq)}>
                       <IconTrash size={16} />
                     </ActionIcon>
                   </Group>
@@ -147,6 +150,17 @@ export function GestaoEquipamentos() {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
+
+      <ConfirmarEliminar
+        opened={apagar !== null}
+        titulo="Eliminar equipamento?"
+        descricao={`Tem a certeza que quer eliminar o equipamento ${apagar?.nome ?? ""}? Esta ação não pode ser desfeita.`}
+        onCancel={() => setApagar(null)}
+        onConfirm={() => {
+          if (apagar) deleteMutation.mutate(apagar.id, { onSettled: () => setApagar(null) });
+        }}
+        loading={deleteMutation.isPending}
+      />
 
       <Modal
         opened={opened}

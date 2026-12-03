@@ -25,6 +25,7 @@ import {
 } from "../api/dashboard";
 import { extractError } from "../utils/errors";
 import { eur } from "../utils/format";
+import { ConfirmarEliminar } from "./ConfirmarEliminar";
 
 interface FormState {
   ano: number | string;
@@ -37,6 +38,8 @@ export function GestaoCustos() {
   const [opened, setOpened] = useState(false);
   const [editing, setEditing] = useState<CustoAnual | null>(null);
   const [form, setForm] = useState<FormState>({ ano: new Date().getFullYear(), valor: "", descricao: "" });
+
+  const [apagar, setApagar] = useState<CustoAnual | null>(null);
 
   const { data = [] } = useQuery({ queryKey: ["custos"], queryFn: listCustos });
 
@@ -115,7 +118,7 @@ export function GestaoCustos() {
                     <ActionIcon variant="subtle" onClick={() => openEdit(c)}>
                       <IconPencil size={16} />
                     </ActionIcon>
-                    <ActionIcon variant="subtle" color="red" onClick={() => deleteMutation.mutate(c.id)}>
+                    <ActionIcon variant="subtle" color="red" onClick={() => setApagar(c)}>
                       <IconTrash size={16} />
                     </ActionIcon>
                   </Group>
@@ -134,6 +137,17 @@ export function GestaoCustos() {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
+
+      <ConfirmarEliminar
+        opened={apagar !== null}
+        titulo="Eliminar custo?"
+        descricao={`Tem a certeza que quer eliminar o custo ${apagar?.ano ?? ""} - ${apagar?.descricao || "sem descrição"}? Esta ação não pode ser desfeita.`}
+        onCancel={() => setApagar(null)}
+        onConfirm={() => {
+          if (apagar) deleteMutation.mutate(apagar.id, { onSettled: () => setApagar(null) });
+        }}
+        loading={deleteMutation.isPending}
+      />
 
       <Modal opened={opened} onClose={() => setOpened(false)} title={editing ? "Editar custo" : "Novo custo anual"}>
         <Stack>

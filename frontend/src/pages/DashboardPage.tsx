@@ -70,6 +70,17 @@ export function DashboardPage() {
   const [anoEsp, setAnoEsp] = useState<number | null>(null);
   const anoEspSel = anoEsp ?? anosEsp[0] ?? null;
 
+  // Filtros opcionais de mês e especialidade.
+  const [mesEsp, setMesEsp] = useState<string | null>(null);
+  const [codigoEsp, setCodigoEsp] = useState<string | null>(null);
+  const linhasEsp = espResumo
+    .filter((esp) => !codigoEsp || esp.codigo === codigoEsp)
+    .flatMap((esp) =>
+      esp.resumo_mensal
+        .filter((r) => r.ano === anoEspSel && (!mesEsp || r.mes === Number(mesEsp)))
+        .map((r) => ({ esp, r })),
+    );
+
   if (isLoading) {
     return (
       <Group justify="center" mt="xl">
@@ -260,16 +271,37 @@ export function DashboardPage() {
 
       {/* ---- Resumo por especialidade (mês a mês) ---- */}
       <Paper withBorder radius="md" p="md">
-        <Group justify="space-between" mb="sm">
-          <Title order={4}>Especialidades por mês</Title>
+        <Title order={4} mb="sm">
+          Especialidades
+        </Title>
+        <Group gap="sm" mb="sm" wrap="wrap">
           <Select
-            aria-label="Ano do resumo por especialidade"
+            label="Ano"
             data={anosEsp.map((a) => String(a))}
             value={anoEspSel != null ? String(anoEspSel) : null}
             onChange={(v) => setAnoEsp(v ? Number(v) : null)}
             allowDeselect={false}
             w={110}
             disabled={anosEsp.length === 0}
+          />
+          <Select
+            label="Mês"
+            placeholder="Todos os meses"
+            data={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: nomeMes(i + 1) }))}
+            value={mesEsp}
+            onChange={setMesEsp}
+            clearable
+            w={160}
+          />
+          <Select
+            label="Especialidade"
+            placeholder="Todas"
+            data={espResumo.map((e) => e.codigo)}
+            value={codigoEsp}
+            onChange={setCodigoEsp}
+            searchable
+            clearable
+            w={180}
           />
         </Group>
         <Table.ScrollContainer minWidth={560}>
@@ -283,25 +315,19 @@ export function DashboardPage() {
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {espResumo.flatMap((esp) =>
-                esp.resumo_mensal
-                  .filter((r) => r.ano === anoEspSel)
-                  .map((r) => (
-                    <Table.Tr key={`${esp.especialidade_id}-${r.mes}`}>
-                      <Table.Td>{esp.codigo}</Table.Td>
-                      <Table.Td>{nomeMes(r.mes)}</Table.Td>
-                      <Table.Td ta="right">{r.num_itens}</Table.Td>
-                      <Table.Td ta="right">{eur(r.valor)}</Table.Td>
-                    </Table.Tr>
-                  )),
-              )}
-              {espResumo.every(
-                (esp) => esp.resumo_mensal.filter((r) => r.ano === anoEspSel).length === 0,
-              ) && (
+              {linhasEsp.map(({ esp, r }) => (
+                <Table.Tr key={`${esp.especialidade_id}-${r.mes}`}>
+                  <Table.Td>{esp.codigo}</Table.Td>
+                  <Table.Td>{nomeMes(r.mes)}</Table.Td>
+                  <Table.Td ta="right">{r.num_itens}</Table.Td>
+                  <Table.Td ta="right">{eur(r.valor)}</Table.Td>
+                </Table.Tr>
+              ))}
+              {linhasEsp.length === 0 && (
                 <Table.Tr>
                   <Table.Td colSpan={4}>
                     <Text ta="center" c="dimmed">
-                      Sem dados por especialidade para {anoEspSel ?? "este ano"}.
+                      Sem dados para os filtros escolhidos.
                     </Text>
                   </Table.Td>
                 </Table.Tr>

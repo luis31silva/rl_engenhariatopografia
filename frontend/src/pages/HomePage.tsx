@@ -7,6 +7,7 @@ import {
   Collapse,
   Group,
   Menu,
+  Modal,
   Pagination,
   Paper,
   Select,
@@ -65,7 +66,7 @@ function LinhaTrabalho({
 }: {
   t: Trabalho;
   onEdit: (t: Trabalho) => void;
-  onDelete: (id: number) => void;
+  onDelete: (t: Trabalho) => void;
   onFatura: (t: Trabalho) => void;
   onSituacaoTodos: (id: number, situacao: Situacao) => void;
 }) {
@@ -120,7 +121,7 @@ function LinhaTrabalho({
             <ActionIcon variant="subtle" title="Editar" onClick={() => onEdit(t)}>
               <IconPencil size={16} />
             </ActionIcon>
-            <ActionIcon variant="subtle" color="red" title="Apagar" onClick={() => onDelete(t.id)}>
+            <ActionIcon variant="subtle" color="red" title="Apagar" onClick={() => onDelete(t)}>
               <IconTrash size={16} />
             </ActionIcon>
           </Group>
@@ -192,6 +193,8 @@ export function HomePage() {
   const [opened, setOpened] = useState(false);
   const [editing, setEditing] = useState<Trabalho | null>(null);
   const [agenda, setAgenda] = useState<{ trabalho: Trabalho; itens: TrabalhoItem[] } | null>(null);
+  // Trabalho a eliminar (aguarda confirmação).
+  const [apagar, setApagar] = useState<Trabalho | null>(null);
 
   const [busca, setBusca] = useState("");
   const [buscaDebounced] = useDebouncedValue(busca, 300);
@@ -400,7 +403,7 @@ export function HomePage() {
                 key={t.id}
                 t={t}
                 onEdit={openEdit}
-                onDelete={(id) => deleteMutation.mutate(id)}
+                onDelete={setApagar}
                 onFatura={handleFatura}
                 onSituacaoTodos={(id, sit) => situacaoTodosMutation.mutate({ id, situacao: sit })}
               />
@@ -432,6 +435,29 @@ export function HomePage() {
         submitting={saveMutation.isPending}
         initial={editing}
       />
+
+      <Modal opened={apagar !== null} onClose={() => setApagar(null)} title="Eliminar trabalho?" centered>
+        <Stack>
+          <Text>
+            Tem a certeza que quer eliminar o trabalho {apagar?.referencia} ({apagar?.cliente})? Esta ação não
+            pode ser desfeita.
+          </Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setApagar(null)}>
+              Cancelar
+            </Button>
+            <Button
+              color="red"
+              loading={deleteMutation.isPending}
+              onClick={() => {
+                if (apagar) deleteMutation.mutate(apagar.id, { onSuccess: () => setApagar(null) });
+              }}
+            >
+              Eliminar
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
 
       <AgendaModal
         trabalho={agenda?.trabalho ?? null}
