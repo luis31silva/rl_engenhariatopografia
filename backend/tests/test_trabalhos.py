@@ -164,19 +164,60 @@ def test_listar_trabalhos(client):
     assert any(t["cliente"] == "Cliente Lista" for t in body["items"])
 
 
+def _numero_seguinte(client) -> int:
+    """Número sugerido atualmente (parte antes do ponto)."""
+    resp = client.get("/trabalhos/proxima-referencia")
+    assert resp.status_code == 200
+    return int(resp.json()["referencia"].split(".")[0])
+
+
 def test_proxima_referencia(client):
     from datetime import date
 
     ano2 = date.today().strftime("%y")
-    # Cria um trabalho com número alto no ano atual.
-    client.post("/trabalhos", json={"referencia": f"500.{ano2}", "cliente": "Ref Base", "itens": []})
+    # Número alto e conhecido num ano antigo: o contador é contínuo entre anos.
+    alto = _numero_seguinte(client) + 10
+    client.post("/trabalhos", json={"referencia": f"{alto}.20", "cliente": "Ref Base", "itens": []})
     resp = client.get("/trabalhos/proxima-referencia")
     assert resp.status_code == 200
-    ref = resp.json()["referencia"]
-    # Deve ser um número > 500 no formato NNN.AA do ano atual.
-    assert ref.endswith(f".{ano2}")
-    numero = int(ref.split(".")[0])
-    assert numero >= 501
+    assert resp.json()["referencia"] == f"{alto + 1:03d}.{ano2}"
+
+
+def test_proxima_referencia_passagem_de_ano(client, monkeypatch):
+    from datetime import date
+
+    import app.routers.trabalhos as mod
+
+    class _Data2027(date):
+        @classmethod
+        def today(cls):
+            return cls(2027, 1, 15)
+
+    alto = _numero_seguinte(client) + 10
+    client.post("/trabalhos", json={"referencia": f"{alto}.26", "cliente": "Virada", "itens": []})
+    monkeypatch.setattr(mod, "date", _Data2027)
+    ref = client.get("/trabalhos/proxima-referencia").json()["referencia"]
+    assert ref == f"{alto + 1:03d}.27"
+    assert ref != "001.27"
+
+
+def test_proxima_referencia_ignora_formatos_invalidos(client):
+    antes = _numero_seguinte(client)
+    client.post("/trabalhos", json={"referencia": "999.19 -", "cliente": "Inv1", "itens": []})
+    client.post("/trabalhos", json={"referencia": "abc", "cliente": "Inv2", "itens": []})
+    assert _numero_seguinte(client) == antes
+
+
+def test_proxima_referencia_de_funcao_pura():
+    from datetime import date
+
+    from app.routers.trabalhos import proxima_referencia_de
+
+    hoje = date(2027, 1, 15)
+    assert proxima_referencia_de([], hoje) == "001.27"
+    assert proxima_referencia_de([None, "", "88.19 -", "703.24 -", "abc"], hoje) == "001.27"
+    assert proxima_referencia_de(["706.25", " 857.25 ", "921.26", None], hoje) == "922.27"
+    assert proxima_referencia_de(["1234.26"], hoje) == "1235.27"
 
 
 def test_situacao_por_item_e_do_trabalho(client, especialidade_id):

@@ -1,4 +1,6 @@
 """CRUD de Trabalhos (com itens/especialidades aninhados)."""
+import re
+from collections.abc import Iterable
 from datetime import date
 from typing import Literal
 
@@ -148,28 +150,35 @@ def criar(payload: TrabalhoCreate, db: Session = Depends(get_db)):
     return TrabalhoRead.from_model(obj)
 
 
+_REFERENCIA_VALIDA = re.compile(r"^\d+\.\d{2}$")
+
+
+def proxima_referencia_de(referencias: Iterable[str | None], hoje: date) -> str:
+    """Calcula a próxima referência a partir das existentes.
+
+    O número é um contador contínuo entre anos: só o sufixo muda com o ano.
+    Devolve (maior número de todas as referências válidas, de qualquer ano) + 1,
+    com pelo menos 3 dígitos, e o sufixo do ano de ``hoje`` (NNN.AA). Só contam
+    referências no formato exato ``N.AA``; as restantes são ignoradas. Sem
+    referências válidas devolve ``001.AA``.
+    """
+    maior = 0
+    for ref in referencias:
+        if not ref:
+            continue
+        ref = ref.strip()
+        if _REFERENCIA_VALIDA.match(ref):
+            maior = max(maior, int(ref.split(".")[0]))
+    return f"{maior + 1:03d}.{hoje.strftime('%y')}"
+
+
 @router.get("/proxima-referencia")
 def proxima_referencia(db: Session = Depends(get_db)):
-    """Sugere a próxima referência no formato NNN.AA (ano atual, 2 dígitos)."""
-    ano2 = date.today().strftime("%y")  # ex.: "26"
-    sufixo = f".{ano2}"
-
+    """Sugere a próxima referência (contador contínuo entre anos, sufixo do ano atual)."""
     referencias = db.scalars(
         select(Trabalho.referencia).where(Trabalho.referencia.is_not(None))
     ).all()
-
-    maior = 0
-    for ref in referencias:
-        if not ref or not ref.endswith(sufixo):
-            continue
-        num_str = ref[: -len(sufixo)].strip()
-        try:
-            maior = max(maior, int(num_str))
-        except ValueError:
-            continue
-
-    proximo = maior + 1
-    return {"referencia": f"{proximo:03d}.{ano2}"}
+    return {"referencia": proxima_referencia_de(referencias, date.today())}
 
 
 @router.get("/alertas", response_model=list[TrabalhoAlerta])
