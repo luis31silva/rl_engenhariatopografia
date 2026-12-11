@@ -15,8 +15,10 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Injeta a URL da BD a partir das settings da aplicação.
+# O configparser do Alembic trata '%' como sintaxe de interpolação; passwords com
+# caracteres especiais (codificadas em URL, ex.: %27) têm de ter o '%' duplicado.
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.database_url)
+config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

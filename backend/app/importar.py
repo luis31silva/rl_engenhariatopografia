@@ -11,6 +11,7 @@ consoante a DATABASE_URL.
 
 Uso:
     python -m app.importar "../CONT- RLENGTOP.xlsm"
+    python -m app.importar "../CONT- RLENGTOP.xlsm" --substituir   # apaga os trabalhos antes
     DATABASE_URL="mysql+pymysql://..." python -m app.importar "caminho.xlsm"
 
 Requer que as tabelas já existam (correr `alembic upgrade head` antes).
@@ -81,6 +82,8 @@ class Relatorio:
     intermediarios: int = 0
     externos: int = 0
     equipamentos: int = 0
+    trabalhos_apagados: int = 0
+    itens_apagados: int = 0
     trabalhos_criados: int = 0
     itens_criados: int = 0
     trabalhos_ignorados: int = 0
@@ -94,6 +97,11 @@ class Relatorio:
         print(f"  Intermediários:        {self.intermediarios}")
         print(f"  Externos:              {self.externos}")
         print(f"  Equipamentos:          {self.equipamentos}")
+        if self.trabalhos_apagados or self.itens_apagados:
+            print(
+                f"  Apagados (substituir): {self.trabalhos_apagados} trabalhos, "
+                f"{self.itens_apagados} itens"
+            )
         print(f"  Trabalhos criados:     {self.trabalhos_criados}")
         print(f"  Itens (especialidades): {self.itens_criados}")
         print(f"  Trabalhos ignorados:   {self.trabalhos_ignorados} (referência já existia na BD)")
@@ -489,12 +497,26 @@ def importar_trabalhos(db, wb, espec_map, interm_map, ext_map, rel: Relatorio) -
     db.commit()
 
 
-def importar(path: str) -> Relatorio:
+def apagar_trabalhos(db: Session) -> tuple[int, int]:
+    """Apaga TODOS os trabalhos e itens (modo --substituir).
+
+    Não toca nas tabelas de apoio (especialidades, intermediários, externos),
+    nos equipamentos, custos anuais nem nos utilizadores.
+    """
+    itens = db.query(TrabalhoItem).delete(synchronize_session=False)
+    trabalhos = db.query(Trabalho).delete(synchronize_session=False)
+    db.commit()
+    return trabalhos, itens
+
+
+def importar(path: str, substituir: bool = False) -> Relatorio:
     rel = Relatorio()
     # Sem read_only: é necessário para aceder à cor de fundo das células (situação).
     wb = load_workbook(path, data_only=True)
     db = SessionLocal()
     try:
+        if substituir:
+            rel.trabalhos_apagados, rel.itens_apagados = apagar_trabalhos(db)
         espec_map, interm_map, ext_map = importar_apoio(db, wb, rel)
         importar_equipamentos(db, wb, rel)
         importar_trabalhos(db, wb, espec_map, interm_map, ext_map, rel)
@@ -505,8 +527,11 @@ def importar(path: str) -> Relatorio:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print('Uso: python -m app.importar "caminho/para/ficheiro.xlsm"')
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    substituir = "--substituir" in sys.argv[1:]
+    if len(args) < 1:
+        print('Uso: python -m app.importar "caminho/para/ficheiro.xlsm" [--substituir]')
+        print("  --substituir  apaga todos os trabalhos existentes antes de importar")
         sys.exit(1)
-    relatorio = importar(sys.argv[1])
+    relatorio = importar(args[0], substituir=substituir)
     relatorio.imprimir()
